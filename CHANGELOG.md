@@ -9,6 +9,14 @@ Earlier changes are recorded in the workspace [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** moves to `serde_toon` 0.3 (was 0.2), which writes TOON v4.1. The serialized text changes: arrays read `tags[2]: a,b` instead of `tags: [2]: a,b`, struct fields keep their declaration order instead of being sorted, and NaN and infinity become `null`. Text written by earlier versions still parses.
+
+### Deprecated
+
+- `ToonSerializer::with_type_hints` and `include_type_hints` have no effect. They added a `#` length marker, which TOON v2 and later forbid.
+
 ## [0.8.0] - 2026-12-04
 
 ### Changed
