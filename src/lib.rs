@@ -210,7 +210,8 @@ impl TokenCounter {
 /// TOON serializer with configuration options.
 #[derive(Debug, Clone)]
 pub struct ToonSerializer {
-    /// Whether to include type hints.
+    /// Has no effect. It added a `#` length marker (`[#3]:`), which TOON v2 and
+    /// later forbid.
     pub include_type_hints: bool,
     /// Whether to use compact mode.
     pub compact: bool,
@@ -231,7 +232,12 @@ impl ToonSerializer {
         Self::default()
     }
 
-    /// Enable type hints in output.
+    /// Has no effect. It added a `#` length marker (`[#3]:`), which TOON v2 and
+    /// later forbid.
+    #[deprecated(
+        since = "0.9.0",
+        note = "TOON v2 and later forbid length markers; this has no effect"
+    )]
     pub fn with_type_hints(mut self) -> Self {
         self.include_type_hints = true;
         self
@@ -245,18 +251,13 @@ impl ToonSerializer {
 
     /// Serialize a value to TOON string.
     ///
-    /// Applies the configured knobs: `pretty` (non-compact) emits newlines and
-    /// indentation, and `include_type_hints` annotates array lengths with a `#`
-    /// length marker (e.g. `[#3]:` instead of `[3]:`).
+    /// `pretty` (non-compact) widens the indentation of nested structures.
     pub fn serialize<T: Serialize>(&self, value: &T) -> Result<String> {
-        let mut options = if self.compact {
+        let options = if self.compact {
             serde_toon::ToonOptions::new()
         } else {
             serde_toon::ToonOptions::pretty().with_indent(PRETTY_INDENT)
         };
-        if self.include_type_hints {
-            options = options.with_length_marker('#');
-        }
         serde_toon::to_string_with_options(value, options).map_err(ToonError::from_serialize)
     }
 
@@ -518,7 +519,7 @@ mod tests {
     }
 
     #[test]
-    fn test_serializer_pretty_and_type_hints_applied() {
+    fn test_serializer_pretty_applied() {
         // Regression: the ToonSerializer knobs must actually affect output.
         let data = TestData {
             users: vec![TestUser {
@@ -536,20 +537,20 @@ mod tests {
             "pretty() knob must change serializer output"
         );
         assert!(pretty.contains('\n'));
+    }
 
-        // Type hints add a `#` array length marker.
-        let hinted = ToonSerializer::new()
-            .with_type_hints()
-            .serialize(&data)
-            .unwrap();
-        assert_ne!(
-            compact, hinted,
-            "with_type_hints() knob must change serializer output"
-        );
-        assert!(
-            hinted.contains("[#"),
-            "type hints should emit a `#` length marker, got: {hinted}"
-        );
+    #[test]
+    fn test_type_hints_no_longer_emit_a_length_marker() {
+        // TOON v2 and later forbid `[#N]`, so the knob must not produce it.
+        let data = vec![1, 2, 3];
+        let plain = ToonSerializer::new().serialize(&data).unwrap();
+        let serializer = ToonSerializer {
+            include_type_hints: true,
+            ..ToonSerializer::new()
+        };
+        let hinted = serializer.serialize(&data).unwrap();
+        assert_eq!(plain, hinted);
+        assert!(!hinted.contains("[#"), "got: {hinted}");
     }
 
     #[derive(Serialize, Deserialize, Debug, PartialEq)]
