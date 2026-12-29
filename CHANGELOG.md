@@ -9,6 +9,8 @@ Earlier changes are recorded in the workspace [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-29
+
 ### Changed
 
 - **Breaking:** moves to `serde_toon` 0.3 (was 0.2), which writes TOON v4.1. The serialized text changes: arrays read `tags[2]: a,b` instead of `tags: [2]: a,b`, struct fields keep their declaration order instead of being sorted, and NaN and infinity become `null`. Text written by earlier versions still parses.
